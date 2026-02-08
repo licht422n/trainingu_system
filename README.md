@@ -1,21 +1,181 @@
-```txt
+# 筋トレ管理システム (Workout Tracker)
+
+トレーニングメニューの記録、履歴管理、インターバルタイマー、次回トレーニング提示を備えた筋トレ管理Webアプリケーション。
+
+## プロジェクト概要
+- **名前**: 筋トレ管理システム
+- **目的**: トレーニングの記録・管理を効率化し、計画的なトレーニングをサポート
+- **主要機能**:
+  - トレーニングメニューと本数（セット数）の記録
+  - トレーニング履歴の表示
+  - インターバルタイマー機能
+  - 次回実施すべきトレーニングの自動提示（ローテーション管理）
+  - 統計情報の表示（総日数、総セット数、部位別統計）
+
+## 公開URL
+- **本番環境**: https://3000-iug009qmyjcow0m633uju-8f57ffe2.sandbox.novita.ai
+- **開発環境**: http://localhost:3000
+
+## 技術スタック
+- **フレームワーク**: Hono (TypeScript)
+- **フロントエンド**: Vanilla JavaScript + Tailwind CSS + Font Awesome
+- **データベース**: Cloudflare D1 (SQLite)
+- **デプロイ**: Cloudflare Pages
+- **ビルドツール**: Vite
+
+## データアーキテクチャ
+
+### データベーステーブル
+1. **exercises**: トレーニング種目マスター
+   - 種目名、部位（胸、背中、脚など）、説明
+   
+2. **workout_logs**: トレーニング記録
+   - 種目ID、セット数、回数、重量、実施日、メモ
+   
+3. **workout_programs**: トレーニングプログラム
+   - プログラム名（胸の日、背中の日など）、ローテーション順序
+   
+4. **program_exercises**: プログラムと種目の紐付け
+   - プログラムID、種目ID、目標セット数、目標回数、順序
+
+### 初期データ
+17種目のトレーニング種目（ベンチプレス、スクワット、デッドリフトなど）と3つのサンプルプログラム（胸・背中・脚）が登録済み。
+
+## 主な機能
+
+### 1. 次回トレーニング表示
+- 最後に実施したプログラムの履歴から、次に実施すべきプログラムを自動提案
+- プログラムに含まれる種目、目標セット数・回数を表示
+- 各種目から直接記録可能（クイック記録機能）
+
+### 2. トレーニング記録
+- 種目の選択（部位別にグループ化）
+- セット数、回数、重量の入力
+- 実施日の指定
+- メモの記録
+
+### 3. 履歴表示
+- 日付ごとにグループ化された記録一覧
+- 種目名、セット数、回数、重量の表示
+- 最新50件を表示
+
+### 4. インターバルタイマー
+- カウントアップ形式のタイマー
+- スタート、一時停止、リセット機能
+- クイック設定（1分、1分30秒、2分、3分、5分、10分）
+
+### 5. 統計情報
+- 総トレーニング日数
+- 総セット数
+- 最終トレーニング日
+- 部位別の総セット数とトレーニング日数
+
+## 使い方
+
+### 基本的な使用フロー
+1. **次回トレーニングタブ**を開く
+2. 提示されたプログラムを確認
+3. **タイマータブ**でインターバルを計測しながらトレーニング実施
+4. 各種目完了後、「完了」ボタンで記録（または手動で記録タブから入力）
+5. **履歴タブ**で過去の記録を確認
+6. **統計タブ**で全体的な進捗を確認
+
+### API エンドポイント
+- `GET /api/exercises` - 全種目取得
+- `GET /api/programs` - 全プログラム取得
+- `GET /api/programs/:id` - プログラム詳細
+- `GET /api/next-program` - 次回実施プログラム
+- `POST /api/workout-logs` - トレーニング記録
+- `GET /api/workout-logs` - 履歴取得
+- `GET /api/workout-logs/today` - 今日の記録
+- `GET /api/stats` - 統計情報
+
+## ローカル開発
+
+### セットアップ
+```bash
+cd /home/user/webapp
 npm install
-npm run dev
+npm run db:migrate:local  # マイグレーション実行
 ```
 
-```txt
+### 開発サーバー起動
+```bash
+npm run build               # ビルド
+pm2 start ecosystem.config.cjs  # PM2で起動
+```
+
+### データベース操作
+```bash
+npm run db:migrate:local    # マイグレーション適用
+npm run db:console:local    # D1コンソール起動
+npm run clean-port          # ポート3000をクリーンアップ
+```
+
+## デプロイ
+
+### Cloudflare Pagesへのデプロイ
+```bash
+# Cloudflare API認証設定（初回のみ）
+# Deploy タブで API キーを設定してから setup_cloudflare_api_key を実行
+
+# 本番データベース作成
+npx wrangler d1 create workout-tracker-production
+
+# database_idをwrangler.jsonc に設定
+
+# マイグレーション適用
+npx wrangler d1 migrations apply workout-tracker-production
+
+# デプロイ
 npm run deploy
 ```
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
-
-```txt
-npm run cf-typegen
+## プロジェクト構造
+```
+webapp/
+├── src/
+│   └── index.tsx           # Honoアプリケーション + API
+├── public/
+│   └── static/
+│       └── app.js          # フロントエンドJavaScript
+├── migrations/
+│   └── 0001_initial_schema.sql  # データベーススキーマ
+├── ecosystem.config.cjs    # PM2設定
+├── wrangler.jsonc          # Cloudflare設定
+├── package.json
+└── vite.config.ts
 ```
 
-Pass the `CloudflareBindings` as generics when instantiation `Hono`:
+## 今後の拡張案
 
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: CloudflareBindings }>()
-```
+### 実装済み機能
+- ✅ トレーニングメニューと本数の記録
+- ✅ 履歴表示
+- ✅ インターバルタイマー
+- ✅ 次回トレーニングの提示（ローテーション管理）
+- ✅ 統計情報表示
+
+### 未実装機能（今後の改善案）
+- ⏳ プログラムの追加・編集機能（現在は初期データのみ）
+- ⏳ トレーニング種目の追加機能
+- ⏳ グラフによる進捗の可視化
+- ⏳ 重量の履歴トラッキング（記録の更新推移）
+- ⏳ 目標設定機能
+- ⏳ 記録の編集・削除機能
+- ⏳ データのエクスポート機能（CSV、JSON）
+- ⏳ カレンダービューでの履歴表示
+- ⏳ 音声通知機能（タイマー終了時）
+- ⏳ PWA対応（オフライン利用）
+
+### 推奨される次のステップ
+1. **プログラム管理機能の追加**: ユーザーが独自のプログラムを作成・編集できるようにする
+2. **グラフ表示**: Chart.jsを使用して進捗を可視化
+3. **記録の編集・削除**: 誤入力の修正機能
+4. **重量進捗トラッキング**: 各種目の重量の推移をグラフ表示
+
+## 最終更新日
+2026-02-08
+
+## ライセンス
+MIT License
