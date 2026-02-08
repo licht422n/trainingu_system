@@ -16,6 +16,13 @@
 - **本番環境**: https://3000-iug009qmyjcow0m633uju-8f57ffe2.sandbox.novita.ai
 - **開発環境**: http://localhost:3000
 
+## 🔒 認証情報
+システムはBasic認証で保護されています：
+- **ユーザー名**: `admin`
+- **パスワード**: `train1919`
+
+アクセス時にブラウザのログインダイアログが表示されます。
+
 ## 技術スタック
 - **フレームワーク**: Hono (TypeScript)
 - **フロントエンド**: Vanilla JavaScript + Tailwind CSS + Font Awesome
