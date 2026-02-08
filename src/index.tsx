@@ -1,11 +1,19 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { basicAuth } from 'hono/basic-auth'
 
 type Bindings = {
   DB: D1Database;
 }
 
 const app = new Hono<{ Bindings: Bindings }>()
+
+// Basic認証の設定
+app.use('*', basicAuth({
+  username: 'admin',
+  password: 'train1919',
+  realm: '筋トレ管理システム'
+}))
 
 // CORS設定
 app.use('/api/*', cors())
